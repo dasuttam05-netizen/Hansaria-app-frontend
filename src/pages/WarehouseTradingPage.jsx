@@ -1261,6 +1261,30 @@ export default function WarehouseTradingPage() {
     setActiveTab(hasExplicitSection ? nextTab : null);
     setActiveVoucherType(nextVoucherType);
     setActiveReport(nextReport);
+
+    // Bank Statement hand-off: prefill only the voucher header values.
+    // Party selection and the existing Open Adjustment workflow remain manual.
+    const bankTransactionId = searchParams.get("bank_transaction_id");
+    const bankAmount = Number(searchParams.get("bank_amount") || 0);
+    if (bankTransactionId && ["payment", "receipt"].includes(requestedType) && bankAmount > 0) {
+      const bankDate = searchParams.get("bank_date") || new Date().toISOString().slice(0, 10);
+      const bankName = searchParams.get("bank_name") || "Bank";
+      const bankRef = searchParams.get("bank_ref") || bankTransactionId;
+      const particulars = searchParams.get("bank_particulars") || "";
+      setFormData((current) => ({
+        ...current,
+        date: bankDate,
+        amount: String(bankAmount),
+        payment_mode: requestedType === "payment" ? "on_account" : current.payment_mode,
+        description: `Bank: ${bankName} | Ref: ${bankRef}${particulars ? ` | Particulars: ${particulars}` : ""}`,
+        bank_transaction_id: bankTransactionId,
+        bank_name: bankName,
+        bank_reference: bankRef,
+      }));
+      setEditId(null);
+      setPaymentAdjustments([]);
+      setReceiptAdjustments([]);
+    }
     if (nextReport === "profit-loss" && ["direct", "warehouse"].includes(requestedMode)) {
       setReportFilters((current) => ({
         ...current,
