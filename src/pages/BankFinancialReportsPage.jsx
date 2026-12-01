@@ -664,6 +664,25 @@ export default function BankFinancialReportsPage() {
   const cancelGroupEdit = () => { setEditingGroupId(""); setGroupForm(initialGroup); setCustomGroupName(""); };
   const cancelSubGroupEdit = () => { setEditingSubGroupId(""); setSubGroupForm(initialSubGroup); setCustomSubGroupName(""); };
 
+  const openWarehouseVoucherFromBank = (row) => {
+    const side = transactionEntrySide(row);
+    const amount = transactionEntryAmount(row);
+    if (!(amount > 0)) {
+      setError("This Bank Statement row has no valid Debit / Credit amount.");
+      return;
+    }
+    const params = new URLSearchParams({
+      type: side === "payment" ? "payment" : "receipt",
+      bank_transaction_id: String(row._id || ""),
+      bank_date: dateInputValue(row.bank_date),
+      bank_amount: String(amount),
+      bank_name: String(row.bank_name || ""),
+      bank_ref: String(row.transaction_id || row.instrument_no || ""),
+      bank_particulars: String(row.ledger_name || row.particulars_name || ""),
+    });
+    navigate(`/warehouse-trading?${params.toString()}`);
+  };
+
   const openTransactionEdit = (row) => {
     setEditingTransaction(row);
     setTransactionEditForm({
@@ -1659,7 +1678,7 @@ export default function BankFinancialReportsPage() {
               <p style={{ margin: "8px 0 0", fontSize: 11, color: "#475569" }}>The original Bank Statement Particulars is kept for reconciliation. Split allocations affect ledger reports only; the Bank Statement entry and bank balance stay as one transaction.</p>
             </form>}
             <div style={{ overflow: "auto", maxHeight: "70vh" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1250 }}><thead><tr>{["Date (A)","Bank (D)","Ledger Name (mapped from L)","Group Company","Voucher Type (M)","Voucher No. (N)","Receipt (O)","Payment (P)","Bank Balance (H)","Group Mapping","Status","Action"].map((x) => <th key={x} style={th}>{x}</th>)}</tr></thead><tbody>
-              {transactions.map((row) => <tr key={row._id}><td style={td}>{dateLabel(row.bank_date)}</td><td style={td}>{row.bank_name}</td><td style={td}><b>{row.ledger_name || row.particulars_name}</b>{row.ledger_name && String(row.ledger_name).trim().toLowerCase() !== String(row.particulars_name || "").trim().toLowerCase() && <div style={{ color: "#64748b", fontSize: 10, marginTop: 3 }}>Original: {row.particulars_name}</div>}{(row.split_allocations || []).length > 0 && <div style={{ color: "#0f766e", fontSize: 10, marginTop: 4 }}>{row.allocations.map((item) => `${item.ledger_name}: ${money(item.amount)}`).join(" · ")}</div>}</td><td style={td}>{(row.split_allocations || []).length > 0 ? [...new Set(row.allocations.map((item) => item.group_company || "Unassigned"))].join(", ") : row.mapping?.group_company || "Unassigned"}</td><td style={td}>{row.voucher_type}{row.contra_match_status === "matched" && <div style={{ marginTop: 4 }}><span title={`Linked to ${row.contra_counter_bank || "the other Bank"}`} style={{ display: "inline-block", padding: "3px 7px", borderRadius: 12, background: "#ccfbf1", color: "#065f46", fontSize: 9, fontWeight: 900 }}>CONTRA MATCHED</span><div style={{ color: "#64748b", fontSize: 10, marginTop: 2 }}>Transfer ID: {String(row.contra_match_id || "").slice(-8)}</div></div>}</td><td style={td}>{row.voucher_number}</td><td style={{ ...td, textAlign: "right" }}>{row.receipt_amount ? fmt(row.receipt_amount) : "-"}</td><td style={{ ...td, textAlign: "right" }}>{row.payment_amount ? fmt(row.payment_amount) : "-"}</td><td style={{ ...td, textAlign: "right" }}>{fmt(row.bank_balance)}</td><td style={td}>{(row.split_allocations || []).length > 0 ? <span style={{ color: "#0f766e", fontWeight: 700 }}>Split ({row.allocations.length} ledgers)</span> : row.mapping ? `${row.mapping.group_name}${row.mapping.subgroup_name ? ` / ${row.mapping.subgroup_name}` : ""}` : <span style={{ color: "#b45309", fontWeight: 800 }}>Unmapped</span>}</td><td style={td}>{row.bank_status || "-"}</td><td style={td}><button type="button" onClick={() => openTransactionEdit(row)} style={secondary}>Edit</button></td></tr>)}
+              {transactions.map((row) => <tr key={row._id}><td style={td}>{dateLabel(row.bank_date)}</td><td style={td}>{row.bank_name}</td><td style={td}><b>{row.ledger_name || row.particulars_name}</b>{row.ledger_name && String(row.ledger_name).trim().toLowerCase() !== String(row.particulars_name || "").trim().toLowerCase() && <div style={{ color: "#64748b", fontSize: 10, marginTop: 3 }}>Original: {row.particulars_name}</div>}{(row.split_allocations || []).length > 0 && <div style={{ color: "#0f766e", fontSize: 10, marginTop: 4 }}>{row.allocations.map((item) => `${item.ledger_name}: ${money(item.amount)}`).join(" · ")}</div>}</td><td style={td}>{(row.split_allocations || []).length > 0 ? [...new Set(row.allocations.map((item) => item.group_company || "Unassigned"))].join(", ") : row.mapping?.group_company || "Unassigned"}</td><td style={td}>{row.voucher_type}{row.contra_match_status === "matched" && <div style={{ marginTop: 4 }}><span title={`Linked to ${row.contra_counter_bank || "the other Bank"}`} style={{ display: "inline-block", padding: "3px 7px", borderRadius: 12, background: "#ccfbf1", color: "#065f46", fontSize: 9, fontWeight: 900 }}>CONTRA MATCHED</span><div style={{ color: "#64748b", fontSize: 10, marginTop: 2 }}>Transfer ID: {String(row.contra_match_id || "").slice(-8)}</div></div>}</td><td style={td}>{row.voucher_number}</td><td style={{ ...td, textAlign: "right" }}>{row.receipt_amount ? fmt(row.receipt_amount) : "-"}</td><td style={{ ...td, textAlign: "right" }}>{row.payment_amount ? fmt(row.payment_amount) : "-"}</td><td style={{ ...td, textAlign: "right" }}>{fmt(row.bank_balance)}</td><td style={td}>{(row.split_allocations || []).length > 0 ? <span style={{ color: "#0f766e", fontWeight: 700 }}>Split ({row.allocations.length} ledgers)</span> : row.mapping ? `${row.mapping.group_name}${row.mapping.subgroup_name ? ` / ${row.mapping.subgroup_name}` : ""}` : <span style={{ color: "#b45309", fontWeight: 800 }}>Unmapped</span>}</td><td style={td}>{row.bank_status || "-"}</td><td style={td}><div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}><button type="button" onClick={() => openWarehouseVoucherFromBank(row)} style={{ ...primary, padding: "6px 9px", fontSize: 11 }}>{transactionEntrySide(row) === "payment" ? "Create Payment" : "Create Receipt"}</button><button type="button" onClick={() => openTransactionEdit(row)} style={secondary}>Edit</button></div></td></tr>)}
               {!transactions.length && <tr><td style={td} colSpan={12}>No bank transactions for the selected filter.</td></tr>}
             </tbody></table></div>
           </section>}
